@@ -516,5 +516,13 @@ async function loadInbox(){
 }
 </script>
 </body>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js")
+      .catch(error => console.error("Service Worker:", error));
+  });
+}
+  </script>
   </html>
   
