@@ -7,573 +7,509 @@
 <meta name="theme-color" content="#071329">
 <title>NEXORA | Connect Beyond Limits</title>
 <style>
-:root{--bg:#071329;--panel:#0d1d38;--blue:#2588ff;--cyan:#35d5ff;--text:#f4f8ff;--muted:#9db0cc;--line:#203957}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#071329;color:#fff;min-height:100vh}
 button,input,textarea{font:inherit}
-button{cursor:pointer;border:0;border-radius:10px;padding:11px 14px;background:var(--blue);color:white;font-weight:700}
-.secondary{background:#1a3150}
+button{cursor:pointer;border:0;border-radius:9px;padding:12px 16px;background:#1479ff;color:#fff;font-weight:bold}
+button:hover{opacity:.88}
+input,textarea{width:100%;padding:13px;margin:7px 0;background:#10213d;border:1px solid #294263;border-radius:9px;color:#fff;outline:none}
+textarea{resize:vertical;min-height:75px}
+a{color:#58a6ff}
+header{padding:16px 5%;background:#0b1b34;border-bottom:1px solid #1e3658;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:#49a0ff}
+.logo span{color:#fff}
+.small{font-size:12px;color:#9db2d0}
+.container{max-width:1100px;margin:25px auto;padding:0 15px}
+.panel{background:#0d1e38;border:1px solid #1e3658;border-radius:14px;padding:20px;margin-bottom:18px}
+h2{font-size:20px;margin-bottom:15px}
+h3{font-size:16px;margin-bottom:8px}
+.muted{color:#9db2d0;font-size:13px}
 .hidden{display:none!important}
-.wrap{max-width:1050px;margin:auto;padding:16px}
-.brand{font-size:25px;font-weight:900;letter-spacing:2px}
-.brand span{color:var(--cyan)}
-.tag{font-size:11px;letter-spacing:2px;color:var(--muted);margin-top:4px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
-.muted{color:var(--muted)}
-.small{font-size:12px}
-.field{width:100%;padding:13px;margin:7px 0;background:#07172d;border:1px solid var(--line);border-radius:10px;color:white;outline:none}
-textarea.field{min-height:90px;resize:vertical}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.auth{max-width:430px;margin:55px auto;padding:25px}
+.auth .logo{text-align:center;margin-bottom:10px}
+.auth h2{text-align:center}
+.tabs{display:flex;gap:8px;margin:15px 0}
+.tabs button{flex:1;background:#1a3152}
+.tabs button.active{background:#1479ff}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.nav button{background:#142b4b;font-size:13px;padding:10px 13px}
+.nav button.active{background:#1479ff}
+.row{display:flex;gap:10px;align-items:center}
 .row>*{flex:1}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.tabs{display:flex;gap:7px;overflow:auto;padding:10px 0}
-.tabs button{white-space:nowrap;background:#142b49}
-.tabs button.active{background:var(--blue)}
-.item{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.msg{background:#102747;padding:10px 12px;border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
-.msg.mine{background:#123b68;margin-left:10%}
-.chatlog{max-height:390px;overflow:auto;padding:4px}
-.empty{text-align:center;color:var(--muted);padding:25px}
-.auth{max-width:440px;margin:7vh auto}
-.notice{font-size:12px;color:#ffd58a;line-height:1.5}
-.profile-circle{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#174d7c;font-weight:800}
-.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
+.card{background:#102440;border:1px solid #294263;border-radius:11px;padding:14px;margin:10px 0}
+.avatar{width:42px;height:42px;border-radius:50%;background:#1479ff;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
+.post,.message{padding:12px;border-bottom:1px solid #294263}
+.message strong{color:#68adff}
+.message small{display:block;color:#8da5c5;margin-top:5px}
+#status{padding:10px;border-radius:8px;margin:10px 0;font-size:13px}
+.success{background:#123d32;color:#8ef0c1}
+.error{background:#4a202b;color:#ffb4bd}
+#chatList,#peopleList,#inboxList{max-height:430px;overflow-y:auto}
+#chatMessages,#privateMessages{height:300px;overflow-y:auto;background:#08162a;border-radius:10px;padding:10px;margin:10px 0}
+footer{text-align:center;padding:25px;color:#7990b2;font-size:12px}
+@media(max-width:600px){header{padding:13px}.container{margin:15px auto}.panel{padding:15px}.row{flex-direction:column;align-items:stretch}.nav button{flex:1}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header class="top">
-<div>
-<div class="brand">NEX<span>ORA</span></div>
-<div class="tag">CONNECT BEYOND LIMITS.</div>
-</div>
-<div id="userBadge" class="hidden">
-<div class="profile-circle" id="avatar">N</div>
-</div>
+
+<header>
+  <div>
+    <div class="logo">NEXORA<span>.</span></div>
+    <div class="small">CONNECT BEYOND LIMITS</div>
+  </div>
+  <button id="logoutBtn" class="hidden">Logout</button>
 </header>
 
-<section id="authView" class="auth panel">
-<h2 id="authTitle">Welcome to NEXORA</h2>
-<p class="muted small">Create an account or sign in to connect.</p>
-<input id="authName" class="field" placeholder="Your display name" maxlength="60">
-<input id="authEmail" class="field" type="email" placeholder="Email address">
-<input id="authPassword" class="field" type="password" placeholder="Password">
-<button id="authButton" style="width:100%">Create account</button>
-<p class="small muted" id="authSwitch">
-Already have an account?
-<a href="#" id="switchAuth" style="color:var(--cyan)">Sign in</a>
-</p>
-<p id="authError" class="small" style="color:#ff8996"></p>
+<div id="status" class="hidden"></div>
+
+<section id="authSection" class="panel auth">
+  <div class="logo">NEXORA.</div>
+  <p class="muted" style="text-align:center">Connect. Communicate. Grow.</p>
+  <div class="tabs">
+    <button id="loginTab" class="active">Login</button>
+    <button id="signupTab">Create Account</button>
+  </div>
+  <div id="loginForm">
+    <h2>Welcome Back</h2>
+    <input id="loginEmail" type="email" placeholder="Email address">
+    <input id="loginPassword" type="password" placeholder="Password">
+    <button id="loginBtn" style="width:100%">Login</button>
+  </div>
+  <div id="signupForm" class="hidden">
+    <h2>Join NEXORA</h2>
+    <input id="signupName" placeholder="Full name">
+    <input id="signupEmail" type="email" placeholder="Email address">
+    <input id="signupPassword" type="password" placeholder="Create password">
+    <button id="signupBtn" style="width:100%">Create Account</button>
+  </div>
+  <p class="muted" style="margin-top:15px;text-align:center">By joining, you agree to use NEXORA respectfully.</p>
 </section>
 
-<main id="appView" class="hidden">
-<section class="panel top">
-<div>
-<strong id="welcome">Welcome</strong>
-<div class="small muted">Your space to connect and communicate.</div>
-</div>
-<button id="logout" class="secondary">Log out</button>
-</section>
+<main id="appSection" class="container hidden">
+  <div class="panel">
+    <h2 id="welcome">Welcome to NEXORA</h2>
+    <p class="muted">Your space to connect with people and share ideas.</p>
+  </div>
 
-<nav class="tabs">
-<button class="active" data-tab="global">Global Chat</button>
-<button data-tab="people">Find People</button>
-<button data-tab="inbox">Inbox</button>
-<button data-tab="profile">My Profile</button>
-</nav>
+  <nav class="nav">
+    <button data-page="home" class="active">Home</button>
+    <button data-page="global">Global Chat</button>
+    <button data-page="people">Find People</button>
+    <button data-page="inbox">Inbox</button>
+    <button data-page="profile">My Profile</button>
+  </nav>
 
-<section id="tab-global" class="tab panel">
-<div class="top">
-<h2>Global Chat</h2>
-<span>Public room</span>
-</div>
-<p class="notice">Messages here can be seen by signed-in NEXORA users. Do not share passwords, phone numbers, home addresses or private information.</p>
-<div id="globalMessages" class="chatlog">
-<div class="empty">Loading messages...</div>
-</div>
-<form id="globalForm" class="row">
-<input id="globalInput" class="field" maxlength="1000" placeholder="Write a public message..." required>
-<button>Send</button>
-</form>
-</section>
+  <section id="homePage" class="page">
+    <div class="panel">
+      <h2>What's happening?</h2>
+      <textarea id="postText" placeholder="Share something with the community..."></textarea>
+      <button id="publishBtn">Publish Post</button>
+    </div>
+    <div class="panel">
+      <h2>Community Feed</h2>
+      <div id="feed"><p class="muted">Loading posts...</p></div>
+    </div>
+  </section>
 
-<section id="tab-people" class="tab panel hidden">
-<h2>Find People</h2>
-<input id="peopleSearch" class="field" placeholder="Search by name...">
-<div id="peopleList">
-<div class="empty">Loading people...</div>
-</div>
-</section>
+  <section id="globalPage" class="page hidden">
+    <div class="panel">
+      <h2>Global Chat</h2>
+      <p class="muted">Join the conversation with the NEXORA community.</p>
+      <div id="chatMessages"></div>
+      <textarea id="globalText" placeholder="Write a message..."></textarea>
+      <button id="sendGlobalBtn">Send Message</button>
+    </div>
+  </section>
 
-<section id="tab-inbox" class="tab panel hidden">
-<h2>Inbox</h2>
-<div id="inboxList">
-<div class="empty">Your conversations will appear here.</div>
-</div>
-<div id="chatPanel" class="hidden">
-<div class="row">
-<button id="backInbox" class="secondary">← Inbox</button>
-<strong id="chatTitle">Conversation</strong>
-</div>
-<div id="privateMessages" class="chatlog"></div>
-<form id="privateForm" class="row">
-<input id="privateInput" class="field" maxlength="1000" placeholder="Write a private message..." required>
-<button>Send</button>
-</form>
-</div>
-</section>
+  <section id="peoplePage" class="page hidden">
+    <div class="panel">
+      <h2>Find People</h2>
+      <input id="peopleSearch" placeholder="Search by name...">
+      <div id="peopleList"></div>
+    </div>
+  </section>
 
-<section id="tab-profile" class="tab panel hidden">
-<h2>My Profile</h2>
-<label class="small muted">Display name</label>
-<input id="profileName" class="field" maxlength="60" placeholder="Your name">
-<label class="small muted">About me</label>
-<textarea id="profileBio" class="field" maxlength="240" placeholder="Write a short introduction..."></textarea>
-<button id="saveProfile">Save profile</button>
-<p id="profileStatus" class="small muted"></p>
-<p class="small muted" id="profileEmail"></p>
-</section>
+  <section id="inboxPage" class="page hidden">
+    <div class="panel">
+      <h2>Your Inbox</h2>
+      <div id="inboxList"><p class="muted">Your conversations will appear here.</p></div>
+    </div>
+    <div id="privatePanel" class="panel hidden">
+      <h2 id="privateTitle">Private Conversation</h2>
+      <div id="privateMessages"></div>
+      <textarea id="privateText" placeholder="Write a private message..."></textarea>
+      <button id="sendPrivateBtn">Send</button>
+    </div>
+  </section>
+
+  <section id="profilePage" class="page hidden">
+    <div class="panel">
+      <h2>My Profile</h2>
+      <div class="card">
+        <div class="avatar" id="myAvatar">N</div>
+        <h3 id="myName">Your name</h3>
+        <p class="muted" id="myEmail"></p>
+      </div>
+      <label class="muted">Display name</label>
+      <input id="profileName" placeholder="Your name">
+      <label class="muted">About you</label>
+      <textarea id="profileBio" placeholder="Write a short introduction..."></textarea>
+      <label class="muted">Profile photo URL (optional)</label>
+      <input id="profilePhoto" placeholder="https://example.com/photo.jpg">
+      <button id="saveProfileBtn">Save Profile</button>
+    </div>
+  </section>
 </main>
 
-<div class="footer">NEXORA · CONNECT BEYOND LIMITS.</div>
-</div>
+<footer>NEXORA © 2026 · CONNECT BEYOND LIMITS</footer>
 
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
-getAuth,onAuthStateChanged,createUserWithEmailAndPassword,
-signInWithEmailAndPassword,signOut,updateProfile
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-
 import {
-getFirestore,doc,setDoc,getDoc,addDoc,collection,
-query,orderBy,limit,onSnapshot,serverTimestamp,getDocs,where
+  getFirestore, doc, setDoc, getDoc, collection, addDoc,
+  query, orderBy, limit, onSnapshot, serverTimestamp,
+  getDocs, where, updateDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
-apiKey: "AIzaSyD4HHzzSpBakzI9gCAnZHe5WohhrbtgMJ3c",
-authDomain: "nexora-fa04f.firebaseapp.com",
-projectId: "nexora-fa04f",
-storageBucket: "nexora-fa04f.firebasestorage.app",
-messagingSenderId: "875398140467",
-appId: "1:875398140467:web:c08d7c9b7b4310514f0946",
-measurementId: "G-22B2G8TM0W"
+  apiKey: "AIzaSyCz0VUQKSw2_vZ1bHpXgbazOf6N3qjrWrs",
+  authDomain: "nexora-fa04f.firebaseapp.com",
+  projectId: "nexora-fa04f",
+  storageBucket: "nexora-fa04f.firebasestorage.app",
+  messagingSenderId: "875398140467",
+  appId: "1:875398140467:web:c08d7c9b7b4310514f0946",
+  measurementId: "G-22B2G8TM0W"
 };
 
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app);
-const db=getFirestore(app);
-const $=id=>document.getElementById(id);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-let currentUser=null;
-let currentProfile={};
-let authMode="signup";
-let unsubGlobal=null;
-let unsubInbox=null;
-let unsubPrivate=null;
-let activeConversation=null;
-let peopleCache=[];
+let currentUser = null;
+let myProfile = {};
+let activeConversation = null;
+let activeOtherUser = null;
+let unsubscribers = [];
 
-function safeText(value){
-return String(value??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
+const $ = id => document.getElementById(id);
+
+function showStatus(message, type="success") {
+  $("status").textContent = message;
+  $("status").className = type;
+  $("status").classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function clearListeners(){
+  unsubscribers.forEach(fn=>fn());
+  unsubscribers=[];
+}
+function escapeHTML(value=""){
+  return String(value).replace(/[&<>"']/g, c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+function timeText(timestamp){
+  if(!timestamp) return "";
+  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+  return date.toLocaleString();
 }
 
-function timeLabel(ts){
-try{return ts?.toDate?ts.toDate().toLocaleString():""}
-catch{return ""}
-}
+$("loginTab").onclick=()=>{
+  $("loginForm").classList.remove("hidden");
+  $("signupForm").classList.add("hidden");
+  $("loginTab").classList.add("active");
+  $("signupTab").classList.remove("active");
+};
+$("signupTab").onclick=()=>{
+  $("signupForm").classList.remove("hidden");
+  $("loginForm").classList.add("hidden");
+  $("signupTab").classList.add("active");
+  $("loginTab").classList.remove("active");
+};
 
-function friendlyError(e){
-const m=e?.code||"";
-if(m.includes("email-already"))return "This email is already registered. Please sign in.";
-if(m.includes("invalid-credential")||m.includes("wrong-password"))return "Email or password is incorrect.";
-if(m.includes("weak-password"))return "Choose a stronger password.";
-if(m.includes("network"))return "Network error. Check your internet connection.";
-return e?.message||"Something went wrong.";
-}
+$("signupBtn").onclick=async()=>{
+  const name=$("signupName").value.trim();
+  const email=$("signupEmail").value.trim();
+  const password=$("signupPassword").value;
+  if(!name || !email || password.length<6){
+    showStatus("Enter your name, valid email and password of at least 6 characters.","error");
+    return;
+  }
+  try{
+    const result=await createUserWithEmailAndPassword(auth,email,password);
+    const profile={uid:result.user.uid,name,email,bio:"",photoURL:""};
+    await setDoc(doc(db,"users",result.user.uid),profile);
+    await setDoc(doc(db,"publicProfiles",result.user.uid),profile);
+    showStatus("Account created successfully!");
+  }catch(error){showStatus(error.message,"error");}
+};
 
-function switchTab(name){
-document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));
-$("tab-"+name).classList.remove("hidden");
-document.querySelectorAll("[data-tab]").forEach(b=>{
-b.classList.toggle("active",b.dataset.tab===name);
-});
-if(name==="people")loadPeople();
-if(name==="inbox")loadInbox();
-}
+$("loginBtn").onclick=async()=>{
+  try{
+    await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);
+  }catch(error){showStatus(error.message,"error");}
+};
 
-document.querySelectorAll("[data-tab]").forEach(b=>{
-b.addEventListener("click",()=>switchTab(b.dataset.tab));
-});
-
-$("switchAuth").addEventListener("click",e=>{
-e.preventDefault();
-authMode=authMode==="signup"?"login":"signup";
-$("authName").classList.toggle("hidden",authMode==="login");
-$("authTitle").textContent=authMode==="signup"?"Create your NEXORA account":"Welcome back";
-$("authButton").textContent=authMode==="signup"?"Create account":"Sign in";
-$("authSwitch").innerHTML=authMode==="signup"
-?'Already have an account? <a href="#" id="switchAuth" style="color:var(--cyan)">Sign in</a>'
-:'New to NEXORA? <a href="#" id="switchAuth" style="color:var(--cyan)">Create account</a>';
-$("switchAuth").addEventListener("click",e2=>{
-e2.preventDefault();
-authMode=authMode==="signup"?"login":"signup";
-$("authName").classList.toggle("hidden",authMode==="login");
-$("authTitle").textContent=authMode==="signup"?"Create your NEXORA account":"Welcome back";
-$("authButton").textContent=authMode==="signup"?"Create account":"Sign in";
-});
-});
-
-$("authButton").addEventListener("click",async()=>{
-$("authError").textContent="";
-const email=$("authEmail").value.trim();
-const password=$("authPassword").value;
-const name=$("authName").value.trim();
-
-if(!email||!password||(authMode==="signup"&&!name)){
-$("authError").textContent="Please complete all required fields.";
-return;
-}
-
-try{
-if(authMode==="signup"){
-const cred=await createUserWithEmailAndPassword(auth,email,password);
-await updateProfile(cred.user,{displayName:name});
-await setDoc(doc(db,"users",cred.user.uid),{
-name,email,createdAt:serverTimestamp()
-});
-await setDoc(doc(db,"publicProfiles",cred.user.uid),{
-uid:cred.user.uid,name,bio:"",
-createdAt:serverTimestamp(),updatedAt:serverTimestamp()
-});
-}else{
-await signInWithEmailAndPassword(auth,email,password);
-}
-}catch(e){
-$("authError").textContent=friendlyError(e);
-}
-});
-
-$("logout").addEventListener("click",()=>signOut(auth));
+$("logoutBtn").onclick=async()=>{
+  await signOut(auth);
+  showStatus("You have logged out.");
+};
 
 onAuthStateChanged(auth,async user=>{
-currentUser=user;
-if(!user){
-$("authView").classList.remove("hidden");
-$("appView").classList.add("hidden");
-$("userBadge").classList.add("hidden");
-stopListeners();
-return;
+  clearListeners();
+  currentUser=user;
+  $("authSection").classList.toggle("hidden",!!user);
+  $("appSection").classList.toggle("hidden",!user);
+  $("logoutBtn").classList.toggle("hidden",!user);
+  if(!user)return;
+  try{
+    const snap=await getDoc(doc(db,"users",user.uid));
+    myProfile=snap.exists()?snap.data():{
+      uid:user.uid,name:user.email.split("@")[0],email:user.email,bio:"",photoURL:""
+    };
+    $("welcome").textContent="Welcome, "+myProfile.name;
+    $("myName").textContent=myProfile.name;
+    $("myEmail").textContent=user.email;
+    $("myAvatar").textContent=(myProfile.name||"N").charAt(0).toUpperCase();
+    $("profileName").value=myProfile.name||"";
+    $("profileBio").value=myProfile.bio||"";
+    $("profilePhoto").value=myProfile.photoURL||"";
+    loadFeed();
+    loadGlobalChat();
+    loadPeople();
+    loadInbox();
+  }catch(error){showStatus(error.message,"error");}
+});
+
+function showPage(page){
+  document.querySelectorAll(".page").forEach(el=>el.classList.add("hidden"));
+  $(page+"Page").classList.remove("hidden");
+  document.querySelectorAll(".nav button").forEach(b=>{
+    b.classList.toggle("active",b.dataset.page===page);
+  });
 }
+document.querySelectorAll(".nav button").forEach(button=>{
+  button.onclick=()=>showPage(button.dataset.page);
+});
 
-$("authView").classList.add("hidden");
-$("appView").classList.remove("hidden");
-$("userBadge").classList.remove("hidden");
-$("welcome").textContent="Welcome, "+(user.displayName||"NEXORA user");
-$("avatar").textContent=(user.displayName||"N").charAt(0).toUpperCase();
-$("profileEmail").textContent="Signed in as "+user.email;
-
-try{
-const pRef=doc(db,"publicProfiles",user.uid);
-const pSnap=await getDoc(pRef);
-
-if(pSnap.exists()){
-currentProfile=pSnap.data();
-}else{
-const old=await getDoc(doc(db,"users",user.uid));
-const oldData=old.exists()?old.data():{};
-currentProfile={
-uid:user.uid,
-name:user.displayName||oldData.name||"NEXORA User",
-bio:""
+$("publishBtn").onclick=async()=>{
+  const text=$("postText").value.trim();
+  if(!text)return showStatus("Write something before publishing.","error");
+  try{
+    await addDoc(collection(db,"posts"),{
+      uid:currentUser.uid,
+      name:myProfile.name,
+      text,
+      createdAt:serverTimestamp()
+    });
+    $("postText").value="";
+    showStatus("Your post has been published.");
+  }catch(error){showStatus(error.message,"error");}
 };
-await setDoc(pRef,{
-...currentProfile,
-createdAt:serverTimestamp(),
-updatedAt:serverTimestamp()
-});
+
+function loadFeed(){
+  const q=query(collection(db,"posts"),orderBy("createdAt","desc"),limit(50));
+  const unsub=onSnapshot(q,snapshot=>{
+    $("feed").innerHTML="";
+    if(snapshot.empty){
+      $("feed").innerHTML='<p class="muted">No posts yet. Be the first to share!</p>';
+      return;
+    }
+    snapshot.forEach(item=>{
+      const p=item.data();
+      const el=document.createElement("div");
+      el.className="post";
+      el.innerHTML=`<h3>${escapeHTML(p.name||"NEXORA member")}</h3>
+        <p>${escapeHTML(p.text||"")}</p>
+        <small class="muted">${timeText(p.createdAt)}</small>`;
+      $("feed").appendChild(el);
+    });
+  },error=>showStatus(error.message,"error"));
+  unsubscribers.push(unsub);
 }
 
-$("profileName").value=currentProfile.name||user.displayName||"";
-$("profileBio").value=currentProfile.bio||"";
-}catch(e){
-$("profileStatus").textContent="Could not load profile: "+friendlyError(e);
-}
-loadGlobal();
-});
+$("sendGlobalBtn").onclick=async()=>{
+  const text=$("globalText").value.trim();
+  if(!text)return;
+  try{
+    await addDoc(collection(db,"messages"),{
+      uid:currentUser.uid,
+      name:myProfile.name,
+      text,
+      createdAt:serverTimestamp()
+    });
+    $("globalText").value="";
+  }catch(error){showStatus(error.message,"error");}
+};
 
-function stopListeners(){
-[unsubGlobal,unsubInbox,unsubPrivate].forEach(fn=>{if(fn)fn()});
-unsubGlobal=unsubInbox=unsubPrivate=null;
-activeConversation=null;
-}
-
-function loadGlobal(){
-if(unsubGlobal)unsubGlobal();
-
-const q=query(collection(db,"messages"),orderBy("createdAt","asc"),limit(100));
-
-unsubGlobal=onSnapshot(q,snap=>{
-const box=$("globalMessages");
-box.innerHTML="";
-
-if(snap.empty){
-box.innerHTML='<div class="empty">No messages yet. Start the conversation.</div>';
-return;
-}
-
-snap.forEach(d=>{
-const m=d.data();
-const el=document.createElement("div");
-el.className="msg"+(m.uid===currentUser.uid?" mine":"");
-el.innerHTML=`
-<strong>${safeText(m.name||"NEXORA user")}</strong>
-<div>${safeText(m.text)}</div>
-<div class="small muted">${safeText(timeLabel(m.createdAt))}</div>`;
-box.appendChild(el);
-});
-box.scrollTop=box.scrollHeight;
-},e=>{
-$("globalMessages").innerHTML='<div class="empty">Unable to load chat. Check Firestore Rules.</div>';
-console.error(e);
-});
+function loadGlobalChat(){
+  const q=query(collection(db,"messages"),orderBy("createdAt","desc"),limit(60));
+  const unsub=onSnapshot(q,snapshot=>{
+    $("chatMessages").innerHTML="";
+    [...snapshot.docs].reverse().forEach(item=>{
+      const m=item.data();
+      const el=document.createElement("div");
+      el.className="message";
+      el.innerHTML=`<strong>${escapeHTML(m.name||"Member")}</strong>
+        <div>${escapeHTML(m.text||"")}</div>
+        <small>${timeText(m.createdAt)}</small>`;
+      $("chatMessages").appendChild(el);
+    });
+    $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+  },error=>showStatus(error.message,"error"));
+  unsubscribers.push(unsub);
 }
 
-$("globalForm").addEventListener("submit",async e=>{
-e.preventDefault();
-const text=$("globalInput").value.trim();
-if(!text||!currentUser)return;
-
-$("globalInput").disabled=true;
-try{
-await addDoc(collection(db,"messages"),{
-uid:currentUser.uid,
-name:currentProfile.name||currentUser.displayName||"NEXORA user",
-text,
-createdAt:serverTimestamp()
-});
-$("globalInput").value="";
-}catch(err){
-alert("Message not sent: "+friendlyError(err));
-}
-finally{$("globalInput").disabled=false;}
-});
-
+let peopleCache=[];
 async function loadPeople(){
-if(!currentUser)return;
-try{
-const snap=await getDocs(query(collection(db,"publicProfiles"),limit(100)));
-peopleCache=[];
-snap.forEach(d=>{
-if(d.id!==currentUser.uid)peopleCache.push({...d.data(),uid:d.id});
-});
-renderPeople();
-}catch(e){
-$("peopleList").innerHTML='<div class="empty">Could not load people. Check Firestore Rules.</div>';
-console.error(e);
+  try{
+    const snap=await getDocs(collection(db,"publicProfiles"));
+    peopleCache=snap.docs.map(d=>d.data()).filter(p=>p.uid!==currentUser.uid);
+    renderPeople(peopleCache);
+  }catch(error){showStatus(error.message,"error");}
 }
+function renderPeople(list){
+  $("peopleList").innerHTML="";
+  if(!list.length){
+    $("peopleList").innerHTML='<p class="muted">No other members found yet.</p>';
+    return;
+  }
+  list.forEach(person=>{
+    const el=document.createElement("div");
+    el.className="card";
+    el.innerHTML=`<div class="row">
+      <div><h3>${escapeHTML(person.name||"NEXORA member")}</h3>
+      <p class="muted">${escapeHTML(person.bio||"NEXORA member")}</p></div>
+      <button>Message</button></div>`;
+    el.querySelector("button").onclick=()=>openConversation(person);
+    $("peopleList").appendChild(el);
+  });
 }
+$("peopleSearch").oninput=()=>{
+  const term=$("peopleSearch").value.toLowerCase();
+  renderPeople(peopleCache.filter(p=>(p.name||"").toLowerCase().includes(term)));
+};
 
-function renderPeople(){
-const term=$("peopleSearch").value.trim().toLowerCase();
-const list=peopleCache.filter(p=>(p.name||"").toLowerCase().includes(term));
-$("peopleList").innerHTML="";
+$("saveProfileBtn").onclick=async()=>{
+  const name=$("profileName").value.trim();
+  const bio=$("profileBio").value.trim();
+  const photoURL=$("profilePhoto").value.trim();
+  if(!name)return showStatus("Please enter your display name.","error");
+  const profile={uid:currentUser.uid,name,email:currentUser.email,bio,photoURL};
+  try{
+    await setDoc(doc(db,"users",currentUser.uid),profile,{merge:true});
+    await setDoc(doc(db,"publicProfiles",currentUser.uid),profile,{merge:true});
+    myProfile=profile;
+    $("myName").textContent=name;
+    $("myAvatar").textContent=name.charAt(0).toUpperCase();
+    $("welcome").textContent="Welcome, "+name;
+    showStatus("Profile updated successfully.");
+    loadPeople();
+  }catch(error){showStatus(error.message,"error");}
+};
 
-if(!list.length){
-$("peopleList").innerHTML='<div class="empty">No matching people found.</div>';
-return;
+function conversationId(uid1,uid2){
+  return [uid1,uid2].sort().join("__");
 }
-
-list.forEach(p=>{
-const el=document.createElement("div");
-el.className="item";
-el.innerHTML=`
-<div class="top">
-<div>
-<strong>${safeText(p.name||"NEXORA User")}</strong>
-<div class="small muted">${safeText(p.bio||"NEXORA member")}</div>
-</div>
-<button>Message</button>
-</div>`;
-el.querySelector("button").addEventListener("click",()=>openConversation(p));
-$("peopleList").appendChild(el);
-});
-}
-
-$("peopleSearch").addEventListener("input",renderPeople);
 
 async function openConversation(person){
-if(!currentUser||!person?.uid)return;
-
-const ids=[currentUser.uid,person.uid].sort();
-const conversationId=ids.join("_");
-const ref=doc(db,"conversations",conversationId);
-
-try{
-const existing=await getDoc(ref);
-if(!existing.exists()){
-await setDoc(ref,{
-participants:ids,
-memberNames:{
-[currentUser.uid]:currentProfile.name||currentUser.displayName||"NEXORA User",
-[person.uid]:person.name||"NEXORA User"
-},
-lastMessage:"",
-createdAt:serverTimestamp(),
-updatedAt:serverTimestamp()
-});
+  activeOtherUser=person;
+  activeConversation=conversationId(currentUser.uid,person.uid);
+  $("privateTitle").textContent="Chat with "+person.name;
+  $("privatePanel").classList.remove("hidden");
+  showPage("inbox");
+  $("privatePanel").classList.remove("hidden");
+  const ref=doc(db,"conversations",activeConversation);
+  try{
+    const snap=await getDoc(ref);
+    if(!snap.exists()){
+      await setDoc(ref,{
+        participants:[currentUser.uid,person.uid].sort(),
+        lastMessage:"",
+        updatedAt:serverTimestamp()
+      });
+    }
+    loadPrivateMessages();
+  }catch(error){showStatus(error.message,"error");}
 }
 
-activeConversation={id:conversationId,person};
-$("chatTitle").textContent=person.name||"Private conversation";
-$("chatPanel").classList.remove("hidden");
-$("inboxList").classList.add("hidden");
-listenPrivate(conversationId);
-}catch(e){
-alert("Could not open conversation: "+friendlyError(e));
-}
-}
-
-function listenPrivate(id){
-if(unsubPrivate)unsubPrivate();
-
-const q=query(
-collection(db,"conversations",id,"messages"),
-orderBy("createdAt","asc"),
-limit(100)
-);
-
-unsubPrivate=onSnapshot(q,snap=>{
-const box=$("privateMessages");
-box.innerHTML="";
-
-if(snap.empty){
-box.innerHTML='<div class="empty">Say hello and start this private conversation.</div>';
+function loadPrivateMessages(){
+  if(!activeConversation)return;
+  const q=query(
+    collection(db,"conversations",activeConversation,"messages"),
+    orderBy("createdAt","asc"),limit(100)
+  );
+  const unsub=onSnapshot(q,snapshot=>{
+    $("privateMessages").innerHTML="";
+    snapshot.forEach(item=>{
+      const m=item.data();
+      const el=document.createElement("div");
+      el.className="message";
+      el.innerHTML=`<strong>${escapeHTML(m.senderName||"Member")}</strong>
+        <div>${escapeHTML(m.text||"")}</div>
+        <small>${timeText(m.createdAt)}</small>`;
+      $("privateMessages").appendChild(el);
+    });
+    $("privateMessages").scrollTop=$("privateMessages").scrollHeight;
+  },error=>showStatus(error.message,"error"));
+  unsubscribers.push(unsub);
 }
 
-snap.forEach(d=>{
-const m=d.data();
-const el=document.createElement("div");
-el.className="msg"+(m.senderId===currentUser.uid?" mine":"");
-el.innerHTML=`
-<strong>${safeText(m.senderName||"NEXORA user")}</strong>
-<div>${safeText(m.text)}</div>
-<div class="small muted">${safeText(timeLabel(m.createdAt))}</div>`;
-box.appendChild(el);
-});
-box.scrollTop=box.scrollHeight;
-},e=>{
-$("privateMessages").innerHTML='<div class="empty">Could not load private messages. Check Firestore Rules.</div>';
-console.error(e);
-});
+$("sendPrivateBtn").onclick=async()=>{
+  const text=$("privateText").value.trim();
+  if(!text || !activeConversation)return;
+  try{
+    const ref=doc(db,"conversations",activeConversation);
+    await addDoc(collection(db,"conversations",activeConversation,"messages"),{
+      senderId:currentUser.uid,
+      senderName:myProfile.name,
+      text,
+      createdAt:serverTimestamp()
+    });
+    await updateDoc(ref,{
+      lastMessage:text,
+      updatedAt:serverTimestamp()
+    });
+    $("privateText").value="";
+  }catch(error){showStatus(error.message,"error");}
+};
+
+async function loadInbox(){
+  try{
+    const q=query(
+      collection(db,"conversations"),
+      where("participants","array-contains",currentUser.uid)
+    );
+    const unsub=onSnapshot(q,async snapshot=>{
+      $("inboxList").innerHTML="";
+      if(snapshot.empty){
+        $("inboxList").innerHTML='<p class="muted">No conversations yet. Find someone to message.</p>';
+        return;
+      }
+      for(const item of snapshot.docs){
+        const data=item.data();
+        const otherId=(data.participants||[]).find(id=>id!==currentUser.uid);
+        if(!otherId)continue;
+        const profileSnap=await getDoc(doc(db,"publicProfiles",otherId));
+        const person=profileSnap.exists()?profileSnap.data():{
+          uid:otherId,name:"NEXORA member",bio:""
+        };
+        const el=document.createElement("div");
+        el.className="card";
+        el.innerHTML=`<h3>${escapeHTML(person.name)}</h3>
+          <p class="muted">${escapeHTML(data.lastMessage||"Start a conversation")}</p>
+          <button>Open Conversation</button>`;
+        el.querySelector("button").onclick=()=>openConversation(person);
+        $("inboxList").appendChild(el);
+      }
+    },error=>showStatus(error.message,"error"));
+    unsubscribers.push(unsub);
+  }catch(error){showStatus(error.message,"error");}
 }
-
-$("privateForm").addEventListener("submit",async e=>{
-e.preventDefault();
-const text=$("privateInput").value.trim();
-if(!text||!activeConversation)return;
-
-const id=activeConversation.id;
-$("privateInput").disabled=true;
-
-try{
-await addDoc(collection(db,"conversations",id,"messages"),{
-senderId:currentUser.uid,
-senderName:currentProfile.name||currentUser.displayName||"NEXORA user",
-text,
-createdAt:serverTimestamp()
-});
-
-await setDoc(doc(db,"conversations",id),{
-lastMessage:text,
-updatedAt:serverTimestamp()
-},{merge:true});
-
-$("privateInput").value="";
-}catch(err){
-alert("Private message not sent: "+friendlyError(err));
-}
-finally{$("privateInput").disabled=false;}
-});
-
-$("backInbox").addEventListener("click",()=>{
-$("chatPanel").classList.add("hidden");
-$("inboxList").classList.remove("hidden");
-if(unsubPrivate){unsubPrivate();unsubPrivate=null;}
-activeConversation=null;
-});
-
-function loadInbox(){
-if(!currentUser)return;
-if(unsubInbox)unsubInbox();
-
-const q=query(
-collection(db,"conversations"),
-where("participants","array-contains",currentUser.uid),
-orderBy("updatedAt","desc"),
-limit(50)
-);
-
-unsubInbox=onSnapshot(q,snap=>{
-const box=$("inboxList");
-box.innerHTML="";
-
-if(snap.empty){
-box.innerHTML='<div class="empty">No conversations yet. Open Find People and tap Message.</div>';
-return;
-}
-
-snap.forEach(d=>{
-const data=d.data();
-const other=(data.participants||[]).find(uid=>uid!==currentUser.uid);
-const name=data.memberNames?.[other]||"NEXORA member";
-const el=document.createElement("div");
-el.className="item";
-el.innerHTML=`
-<strong>${safeText(name)}</strong>
-<div class="small muted">${safeText(data.lastMessage||"Private conversation")}</div>`;
-el.addEventListener("click",()=>openConversation({uid:other,name}));
-box.appendChild(el);
-});
-},e=>{
-$("inboxList").innerHTML='<div class="empty">Could not load inbox. Check Firestore Rules and indexes.</div>';
-console.error(e);
-});
-}
-
-$("saveProfile").addEventListener("click",async()=>{
-const name=$("profileName").value.trim();
-const bio=$("profileBio").value.trim();
-
-if(!name){
-$("profileStatus").textContent="Display name is required.";
-return;
-}
-
-$("saveProfile").disabled=true;
-
-try{
-await setDoc(doc(db,"publicProfiles",currentUser.uid),{
-uid:currentUser.uid,name,bio,updatedAt:serverTimestamp()
-},{merge:true});
-
-await setDoc(doc(db,"users",currentUser.uid),{name},{merge:true});
-await updateProfile(currentUser,{displayName:name});
-
-currentProfile={...currentProfile,name,bio};
-$("welcome").textContent="Welcome, "+name;
-$("avatar").textContent=name.charAt(0).toUpperCase();
-$("profileStatus").textContent="Profile updated successfully.";
-}catch(e){
-$("profileStatus").textContent="Could not save: "+friendlyError(e);
-}
-finally{
-$("saveProfile").disabled=false;
-}
-});
 </script>
 </body>
   </html>
