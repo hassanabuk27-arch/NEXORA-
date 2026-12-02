@@ -41,7 +41,668 @@ header{padding:13px}
 }
 </style>
 </head>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
+import {
+getAuth, createUserWithEmailAndPassword,
+signInWithEmailAndPassword, signOut,
+onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+getFirestore, doc, setDoc, getDoc,
+collection, addDoc, query, orderBy,
+limit, onSnapshot, serverTimestamp,
+getDocs, where, updateDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+import {
+getStorage, ref, uploadBytes, getDownloadURL
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyCz0VUQKSw2_vZ1bHpXgbazOf6N3qjrWrs",
+authDomain: "nexora-fa04f.firebaseapp.com",
+projectId: "nexora-fa04f",
+storageBucket: "nexora-fa04f.firebasestorage.app",
+messagingSenderId: "875398140467",
+appId: "1:875398140467:web:c08d7c9b7b4310514f0946",
+measurementId: "G-22B2G8TM0W"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+let currentUser = null;
+let myProfile = {};
+let activeConversation = null;
+let unsubscribers = [];
+let peopleCache = [];
+
+const $ = id => document.getElementById(id);
+
+function showStatus(message,type="success"){
+$("status").textContent=message;
+$("status").className=type;
+$("status").classList.remove("hidden");
+}
+
+function escapeHTML(value=""){
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[c]);
+}
+
+function timeText(timestamp){
+if(!timestamp)return "";
+const date=timestamp.toDate?timestamp.toDate():new Date(timestamp);
+return date.toLocaleString();
+}
+
+function renderAvatar(element,name,photoURL){
+if(!element)return;
+if(photoURL){
+const img=document.createElement("img");
+img.src=photoURL;
+img.alt="Profile picture";
+img.onerror=()=>element.textContent=(name||"N").charAt(0).toUpperCase();
+element.replaceChildren(img);
+}else{
+element.textContent=(name||"N").charAt(0).toUpperCase();
+}
+}
+
+async function uploadUserFile(file,folder){
+const fileName=folder+"_"+Date.now();
+const fileRef=ref(storage,
+"users/"+currentUser.uid+"/"+fileName);
+
+const result=await uploadBytes(fileRef,file,{
+contentType:file.type
+});
+
+return await getDownloadURL(result.ref);
+}
+
+// LOGIN AND SIGNUP
+
+$("signupBtn").onclick=async()=>{
+const name=$("signupName").value.trim();
+const email=$("signupEmail").value.trim();
+const password=$("signupPassword").value;
+
+if(!name||!email||password.length<6){
+return showStatus("Enter valid account details.","error");
+}
+
+try{
+const result=await createUserWithEmailAndPassword(auth,email,password);
+
+const profile={
+uid:result.user.uid,
+name,
+email,
+bio:"",
+photoURL:""
+};
+
+await setDoc(doc(db,"users",result.user.uid),profile);
+await setDoc(doc(db,"publicProfiles",result.user.uid),profile);
+
+showStatus("Account created successfully!");
+}catch(error){
+showStatus(error.message,"error");
+}
+};
+
+$("loginBtn").onclick=async()=>{
+try{
+await signInWithEmailAndPassword(
+auth,
+$("loginEmail").value.trim(),
+$("loginPassword").value
+);
+}catch(error){
+showStatus(error.message,"error");
+}
+};
+
+$("logoutBtn").onclick=async()=>{
+await signOut(auth);
+showStatus("Logged out successfully.");
+};
+
+// AUTHENTICATION
+
+onAuthStateChanged(auth,async user=>{
+unsubscribers.forEach(fn=>fn());
+unsubscribers=[];
+
+currentUser=user;
+
+$("authSection").classList.toggle("hidden",!!user);
+$("appSection").classList.toggle("hidden",!user);
+$("logoutBtn").classList.toggle("hidden",!user);
+
+if(!user)return;
+
+try{
+const snap=await getDoc(doc(db,"users",user.uid));
+
+myProfile=snap.exists()?snap.data():{
+uid:user.uid,
+name:user.email.split("@")[0],
+email:user.email,
+bio:"",
+photoURL:""
+};
+
+$("welcome").textContent="Welcome, "+myProfile.name;
+$("myName").textContent=myProfile.name;
+$("myEmail").textContent=user.email;
+
+renderAvatar($("myAvatar"),myProfile.name,myProfile.photoURL);
+
+$("profileName").value=myProfile.name||"";
+$("profileBio").value=myProfile.bio||"";
+$("profilePhoto").value=myProfile.photoURL||"";
+
+loadFeed();
+loadGlobalChat();
+loadPeople();
+loadInbox();
+
+}catch(error){
+showStatus(error.message,"error");
+}
+});
+
+// NAVIGATION
+
+function showPage(page){
+document.querySelectorAll(".page").forEach(el=>{
+el.classList.add("hidden");
+});
+
+$(page+"Page").classList.remove("hidden");
+
+document.querySelectorAll(".nav button").forEach(button=>{
+button.classList.toggle("active",button.dataset.page===page);
+});
+}
+
+document.querySelectorAll(".nav button").forEach(button=>{
+button.onclick=()=>showPage(button.dataset.page);
+});
+
+// PROFILE PICTURE UPLOAD
+
+$("uploadProfileBtn").onclick=async()=>{
+const file=$("profileImageFile").files[0];
+
+if(!file)return showStatus("Choose a picture first.","error");
+
+if(!file.type.startsWith("image/")){
+return showStatus("Choose a valid image.","error");
+}
+
+if(file.size>10*1024*1024){
+return showStatus("Image must not exceed 10 MB.","error");
+}
+
+$("uploadProfileBtn").disabled=true;
+
+try{
+$("profileUploadStatus").textContent="Uploading...";
+
+const photoURL=await uploadUserFile(file,"profile");
+
+const name=$("profileName").value.trim()||myProfile.name;
+const bio=$("profileBio").value.trim();
+
+const profile={
+uid:currentUser.uid,
+name,
+email:currentUser.email,
+bio,
+photoURL
+};
+
+await setDoc(doc(db,"users",currentUser.uid),profile,{merge:true});
+await setDoc(doc(db,"publicProfiles",currentUser.uid),profile,{merge:true});
+
+myProfile={...myProfile,...profile};
+
+$("profilePhoto").value=photoURL;
+$("myName").textContent=name;
+$("welcome").textContent="Welcome, "+name;
+
+renderAvatar($("myAvatar"),name,photoURL);
+
+$("profileUploadStatus").textContent="Picture uploaded successfully!";
+$("profileImageFile").value="";
+
+loadPeople();
+
+showStatus("Profile picture updated!");
+
+}catch(error){
+showStatus(error.message,"error");
+}finally{
+$("uploadProfileBtn").disabled=false;
+}
+};
+
+// SAVE PROFILE
+
+$("saveProfileBtn").onclick=async()=>{
+const name=$("profileName").value.trim();
+const bio=$("profileBio").value.trim();
+const photoURL=$("profilePhoto").value.trim();
+
+if(!name)return showStatus("Enter your name.","error");
+
+const profile={
+uid:currentUser.uid,
+name,
+email:currentUser.email,
+bio,
+photoURL
+};
+
+try{
+await setDoc(doc(db,"users",currentUser.uid),profile,{merge:true});
+await setDoc(doc(db,"publicProfiles",currentUser.uid),profile,{merge:true});
+
+myProfile={...myProfile,...profile};
+
+$("myName").textContent=name;
+$("welcome").textContent="Welcome, "+name;
+
+renderAvatar($("myAvatar"),name,photoURL);
+
+showStatus("Profile saved!");
+loadPeople();
+
+}catch(error){
+showStatus(error.message,"error");
+}
+};
+
+// PUBLISH TEXT AND VIDEO
+
+$("publishBtn").onclick=async()=>{
+const text=$("postText").value.trim();
+const videoFile=$("postVideo").files[0];
+
+if(!text&&!videoFile){
+return showStatus("Write something or select a video.","error");
+}
+
+if(videoFile){
+if(!videoFile.type.startsWith("video/")){
+return showStatus("Select a valid video.","error");
+}
+
+if(videoFile.size>50*1024*1024){
+return showStatus("Video must not exceed 50 MB.","error");
+}
+}
+
+$("publishBtn").disabled=true;
+
+try{
+let videoURL="";
+
+if(videoFile){
+showStatus("Uploading video...");
+videoURL=await uploadUserFile(videoFile,"videos");
+}
+
+await addDoc(collection(db,"posts"),{
+uid:currentUser.uid,
+name:myProfile.name,
+photoURL:myProfile.photoURL||"",
+text,
+videoURL,
+createdAt:serverTimestamp()
+});
+
+$("postText").value="";
+$("postVideo").value="";
+
+showStatus("Post published successfully!");
+
+}catch(error){
+showStatus(error.message,"error");
+}finally{
+$("publishBtn").disabled=false;
+}
+};
+
+// COMMUNITY FEED
+
+function loadFeed(){
+const q=query(
+collection(db,"posts"),
+orderBy("createdAt","desc"),
+limit(50)
+);
+
+const unsub=onSnapshot(q,snapshot=>{
+$("feed").innerHTML="";
+
+if(snapshot.empty){
+$("feed").textContent="No posts yet.";
+return;
+}
+
+snapshot.forEach(item=>{
+const p=item.data();
+const el=document.createElement("div");
+el.className="post";
+
+const avatar=document.createElement("div");
+avatar.className="avatar";
+renderAvatar(avatar,p.name,p.photoURL);
+
+const name=document.createElement("h3");
+name.textContent=p.name||"NEXORA member";
+
+el.append(avatar,name);
+
+if(p.text){
+const paragraph=document.createElement("p");
+paragraph.textContent=p.text;
+el.appendChild(paragraph);
+}
+
+if(p.videoURL){
+const video=document.createElement("video");
+video.className="post-media";
+video.controls=true;
+video.playsInline=true;
+video.src=p.videoURL;
+el.appendChild(video);
+}
+
+const time=document.createElement("small");
+time.className="muted";
+time.textContent=timeText(p.createdAt);
+el.appendChild(time);
+
+$("feed").appendChild(el);
+});
+
+},error=>showStatus(error.message,"error"));
+
+unsubscribers.push(unsub);
+}
+
+// GLOBAL CHAT
+
+$("sendGlobalBtn").onclick=async()=>{
+const text=$("globalText").value.trim();
+if(!text)return;
+
+try{
+await addDoc(collection(db,"messages"),{
+uid:currentUser.uid,
+name:myProfile.name,
+text,
+createdAt:serverTimestamp()
+});
+
+$("globalText").value="";
+}catch(error){
+showStatus(error.message,"error");
+}
+};
+
+function loadGlobalChat(){
+const q=query(
+collection(db,"messages"),
+orderBy("createdAt","desc"),
+limit(60)
+);
+
+const unsub=onSnapshot(q,snapshot=>{
+$("chatMessages").innerHTML="";
+
+[...snapshot.docs].reverse().forEach(item=>{
+const m=item.data();
+const el=document.createElement("div");
+el.className="message";
+
+el.innerHTML=`
+<strong>${escapeHTML(m.name||"Member")}</strong>
+<div>${escapeHTML(m.text||"")}</div>
+<small>${timeText(m.createdAt)}</small>
+`;
+
+$("chatMessages").appendChild(el);
+});
+
+$("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+
+},error=>showStatus(error.message,"error"));
+
+unsubscribers.push(unsub);
+}
+
+// FIND PEOPLE
+
+async function loadPeople(){
+try{
+const snap=await getDocs(collection(db,"publicProfiles"));
+
+peopleCache=snap.docs
+.map(d=>d.data())
+.filter(p=>p.uid!==currentUser.uid);
+
+renderPeople(peopleCache);
+
+}catch(error){
+showStatus(error.message,"error");
+}
+}
+
+function renderPeople(list){
+$("peopleList").innerHTML="";
+
+if(!list.length){
+$("peopleList").textContent="No other members found.";
+return;
+}
+
+list.forEach(person=>{
+const el=document.createElement("div");
+el.className="card";
+
+const avatar=document.createElement("div");
+avatar.className="avatar";
+renderAvatar(avatar,person.name,person.photoURL);
+
+const name=document.createElement("h3");
+name.textContent=person.name||"NEXORA member";
+
+const bio=document.createElement("p");
+bio.className="muted";
+bio.textContent=person.bio||"NEXORA member";
+
+const button=document.createElement("button");
+button.textContent="Message";
+button.onclick=()=>openConversation(person);
+
+el.append(avatar,name,bio,button);
+$("peopleList").appendChild(el);
+});
+}
+
+$("peopleSearch").oninput=()=>{
+const term=$("peopleSearch").value.toLowerCase();
+
+renderPeople(
+peopleCache.filter(p=>(p.name||"").toLowerCase().includes(term))
+);
+};
+
+// PRIVATE MESSAGES
+
+function conversationId(uid1,uid2){
+return [uid1,uid2].sort().join("__");
+}
+
+async function openConversation(person){
+activeConversation=conversationId(currentUser.uid,person.uid);
+
+$("privateTitle").textContent="Chat with "+person.name;
+$("privatePanel").classList.remove("hidden");
+
+showPage("inbox");
+$("privatePanel").classList.remove("hidden");
+
+const conversationRef=doc(db,"conversations",activeConversation);
+
+try{
+const snap=await getDoc(conversationRef);
+
+if(!snap.exists()){
+await setDoc(conversationRef,{
+participants:[currentUser.uid,person.uid].sort(),
+lastMessage:"",
+updatedAt:serverTimestamp()
+});
+}
+
+loadPrivateMessages();
+
+}catch(error){
+showStatus(error.message,"error");
+}
+}
+
+function loadPrivateMessages(){
+if(!activeConversation)return;
+
+const q=query(
+collection(db,"conversations",activeConversation,"messages"),
+orderBy("createdAt","asc"),
+limit(100)
+);
+
+const unsub=onSnapshot(q,snapshot=>{
+$("privateMessages").innerHTML="";
+
+snapshot.forEach(item=>{
+const m=item.data();
+const el=document.createElement("div");
+el.className="message";
+
+el.innerHTML=`
+<strong>${escapeHTML(m.senderName||"Member")}</strong>
+<div>${escapeHTML(m.text||"")}</div>
+<small>${timeText(m.createdAt)}</small>
+`;
+
+$("privateMessages").appendChild(el);
+});
+
+$("privateMessages").scrollTop=$("privateMessages").scrollHeight;
+
+},error=>showStatus(error.message,"error"));
+
+unsubscribers.push(unsub);
+}
+
+$("sendPrivateBtn").onclick=async()=>{
+const text=$("privateText").value.trim();
+
+if(!text||!activeConversation)return;
+
+try{
+const conversationRef=doc(db,"conversations",activeConversation);
+
+await addDoc(
+collection(db,"conversations",activeConversation,"messages"),
+{
+senderId:currentUser.uid,
+senderName:myProfile.name,
+text,
+createdAt:serverTimestamp()
+}
+);
+
+await updateDoc(conversationRef,{
+lastMessage:text,
+updatedAt:serverTimestamp()
+});
+
+$("privateText").value="";
+
+}catch(error){
+showStatus(error.message,"error");
+}
+};
+
+// INBOX
+
+function loadInbox(){
+const q=query(
+collection(db,"conversations"),
+where("participants","array-contains",currentUser.uid)
+);
+
+const unsub=onSnapshot(q,async snapshot=>{
+$("inboxList").innerHTML="";
+
+if(snapshot.empty){
+$("inboxList").textContent="No conversations yet.";
+return;
+}
+
+for(const item of snapshot.docs){
+const data=item.data();
+
+const otherId=(data.participants||[])
+.find(id=>id!==currentUser.uid);
+
+if(!otherId)continue;
+
+const profileSnap=await getDoc(
+doc(db,"publicProfiles",otherId)
+);
+
+const person=profileSnap.exists()
+?profileSnap.data()
+:{uid:otherId,name:"NEXORA member"};
+
+const el=document.createElement("div");
+el.className="card";
+
+const title=document.createElement("h3");
+title.textContent=person.name;
+
+const last=document.createElement("p");
+last.className="muted";
+last.textContent=data.lastMessage||"Start a conversation";
+
+const button=document.createElement("button");
+button.textContent="Open Conversation";
+button.onclick=()=>openConversation(person);
+
+el.append(title,last,button);
+$("inboxList").appendChild(el);
+}
+
+},error=>showStatus(error.message,"error"));
+
+unsubscribers.push(unsub);
+}
+</script>
 <body>
 
 <header>
