@@ -1,0 +1,21 @@
+
+{
+  "id": "/NEXORA-/",
+  "name": "NEXORA",
+  "short_name": "NEXORA",
+  "description": "Connect Beyond Limits",
+  "start_url": "/NEXORA-/",
+  "scope": "/NEXORA-/",
+  "display": "standalone",
+  "background_color": "#071329",
+  "theme_color": "#071329",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
